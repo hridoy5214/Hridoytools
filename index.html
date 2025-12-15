@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hridoy Tool - Permanent Save</title>
+    <style>
+        /* General Page Styling */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #e8f5e9;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px 0;
+        }
+
+        .tool-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            width: 95%;
+            max-width: 500px;
+            border-top: 6px solid #2e7d32;
+        }
+
+        /* Header Area */
+        .header-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+        }
+
+        h2 {
+            color: #2e7d32;
+            margin: 0;
+            font-size: 22px;
+            text-transform: uppercase;
+        }
+
+        /* Lock Button */
+        #lockBtn {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        #lockBtn.unlocked { background-color: #4caf50; }
+
+        /* --- BUTTONS SECTION (Sticky) --- */
+        .button-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.98);
+            z-index: 100;
+            padding: 10px 0;
+            border-bottom: 2px dashed #a5d6a7;
+        }
+
+        .std-btn {
+            background-color: #4caf50;
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .std-btn:active { transform: scale(0.98); background-color: #388e3c; }
+
+        /* Slide Button Design */
+        .slide-btn-container {
+            display: flex;
+            align-items: stretch;
+            background-color: #4caf50;
+            border-radius: 8px;
+            overflow: hidden;
+            width: 100%;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .arrow-area {
+            width: 55px;
+            background-color: #43a047;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            border-right: 1px solid #388e3c;
+        }
+        .arrow-area:last-child { border-right: none; border-left: 1px solid #388e3c; }
+        .arrow-area:active { background-color: #1b5e20; }
+
+        .copy-area {
+            flex-grow: 1;
+            background-color: #4caf50;
+            border: none;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 14px 0;
+            text-transform: uppercase;
+        }
+        .copy-area:active { background-color: #388e3c; }
+
+        /* --- INPUTS --- */
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            padding: 5px;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+
+        .active-mail {
+            background-color: #fff9c4;
+            border: 1px solid #fbc02d;
+            padding: 10px;
+        }
+
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        label {
+            font-weight: bold;
+            color: #1b5e20;
+            font-size: 15px;
+        }
+
+        .right-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .line-count {
+            background: #2e7d32;
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .clear-btn {
+            background-color: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .clear-btn:hover { background-color: #ef9a9a; color: white; }
+        .clear-btn:disabled { background-color: #eee; color: #aaa; cursor: not-allowed; }
+
+        textarea {
+            width: 100%;
+            height: 120px; 
+            padding: 10px;
+            border: 2px solid #a5d6a7;
+            border-radius: 6px;
+            font-size: 15px;
+            font-family: monospace; 
+            outline: none;
+            resize: vertical;
+            box-sizing: border-box;
+            line-height: 1.4;
+        }
+        
+        textarea[readonly] { background-color: #f5f5f5; color: #777; }
+        textarea:focus { border-color: #2e7d32; }
+
+        input[type="file"] {
+            margin-top: 5px;
+            font-size: 12px;
+            color: #2e7d32;
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 12px 20px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 11px;
+            color: #888;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body onload="initApp()">
+
+    <div class="tool-container">
+        <!-- Header -->
+        <div class="header-area">
+            <h2>Hridoy Tool</h2>
+            <button id="lockBtn" onclick="toggleLock()">&#128274; Locked</button>
+        </div>
+
+        <!-- Buttons -->
+        <div class="button-section">
+            <button class="std-btn" onclick="copyTopLine('inputNumber')">Copy Number</button>
+            <button class="std-btn" onclick="copyTopLine('inputName')">Copy Name</button>
+            
+            <div class="slide-btn-container">
+                <button class="arrow-area" onclick="changeMail(-1)">&#10094;</button>
+                <button class="copy-area" id="dynamicMailBtn" onclick="copyCurrentMailTop()">Copy Mail 1</button>
+                <button class="arrow-area" onclick="changeMail(1)">&#10095;</button>
+            </div>
+        </div>
+
+        <!-- Inputs -->
+        <div class="input-section">
+            
+            <!-- Number List -->
+            <div class="input-group">
+                <div class="label-row">
+                    <label>Number List</label>
+                    <div class="right-controls">
+                        <span class="line-count" id="cntNumber">0</span>
+                        <button class="clear-btn" onclick="clearList('inputNumber', 'cntNumber')">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputNumber" placeholder="Paste Numbers here..." oninput="handleInput('inputNumber', 'cntNumber')"></textarea>
+                <input type="file" accept=".txt" onchange="loadFile(this, 'inputNumber', 'cntNumber')">
+            </div>
+
+            <!-- Name List -->
+            <div class="input-group">
+                <div class="label-row">
+                    <label>Name List</label>
+                    <div class="right-controls">
+                        <span class="line-count" id="cntName">0</span>
+                        <button class="clear-btn" onclick="clearList('inputName', 'cntName')">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputName" placeholder="Paste Names here..." oninput="handleInput('inputName', 'cntName')"></textarea>
+                <input type="file" accept=".txt" onchange="loadFile(this, 'inputName', 'cntName')">
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #c8e6c9; width: 100%; margin: 15px 0;">
+
+            <!-- Mail Lists 1-6 -->
+            <div class="input-group active-mail" id="groupMail1">
+                <div class="label-row">
+                    <label>Mail List 1</label>
+                    <div class="right-controls">
+                        <span class="line-count" id="cntMail1">0</span>
+                        <button class="clear-btn" onclick="clearList('inputMail1', 'cntMail1')">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputMail1" placeholder="Paste Mail List 1..." oninput="handleInput('inputMail1', 'cntMail1')"></textarea>
+                <input type="file" accept=".txt" onchange="loadFile(this, 'inputMail1', 'cntMail1')">
+            </div>
+
+            <div class="input-group" id="groupMail2">
+                <div class="label-row">
+                    <label>Mail List 2</label>
+                    <div class="right-controls">
+                        <span class="line-count" id="cntMail2">0</span>
+                        <button class="clear-btn" onclick="clearList('inputMail2', 'cntMail2')">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputMail2" placeholder="Paste Mail List 2..." oninput="handleInput('inputMail2', 'cntMail2')"></textarea>
+                <input type="file" accept=".txt" onchange="loadFile(this, 'inputMail2', 'cntMail2')">
+            </div>
+
+            <div class="input-group" id="groupMail3">
+                <div class="label-row">
+                    <label>Mail List 3</label>
+                    <div class="right-controls">
+                        <span class="line-count" id="cntMail3">0</span>
+                        <button class="clear-btn" onclick="clearList('inputMail3', 'cntMail3')">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputMail3" placeholder="Paste Mail List 3..." oninput="handleInput('inputMail3', 'cntMail3')"></textarea>
+                <input type="file" accept=".txt" onchange="loadFile(this, 'inputMail3', 'cntMail3')">
+            </div>
+
+            <div class="input-group" id="groupMail4">
+                <div class="label-row">
+                    <label>Mail List 4</label>
+                    <div class="right-controls">
+                        <span class="line-count" id="cntMail4">0</span>
+                        <button class="clear-btn" onclick="clearList('inputMail4', 'cntMail4')">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputMail4" placeholder="Paste Mail List 4..." oninput="handleInput('inputMail4', 'cntMail4')"></textarea>
+                <input type="file" accept=".txt" onchange="loadFile(this, 'inputMail4', 'cntMail4')">
+            </div>
+
+            <div class="input-group" id="groupMail5">
+                <div class="label-row">
+                    <label>Mail List 5</label>
+                    <div class="right-controls">
+                        <span class="line-count" id="cntMail5">0</span>
+                        <button class="clear-btn" onclick="clearList('inputMail5', 'cntMail5')">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputMail5" placeholder="Paste Mail List 5..." oninput="handleInput('inputMail5', 'cntMail5')"></textarea>
+                <input type="file" accept=".txt" onchange="loadFile(this, 'inputMail5', 'cntMail5')">
+            </div>
+
+            <div class="input-group" id="groupMail6">
+                <div class="label-row">
+                    <label>Mail List 6</label>
+                    <div class="right-controls">
+                        <span class="line-count" id="cntMail6">0</span>
+                        <button class="clear-btn" onclick="clearList('inputMail6', 'cntMail6')">Clear</button>
+                    </div>
+                </div>
+                <textarea id="inputMail6" placeholder="Paste Mail List 6..." oninput="handleInput('inputMail6', 'cntMail6')"></textarea>
+                <input type="file" accept=".txt" onchange="loadFile(this, 'inputMail6', 'cntMail6')">
+            </div>
+        </div>
+
+        <div class="footer">
+            Data is permanently saved. Copied lines are removed forever.
+        </div>
+    </div>
+
+    <div id="toast">Copied!</div>
+
+    <script>
+        let currentMailIndex = 1;
+        const totalMails = 6;
+        let isLocked = true;
+
+        // Initialize App
+        function initApp() {
+            loadAllData(); // Load data from memory
+            setLockState(true);
+        }
+
+        function toggleLock() {
+            isLocked = !isLocked;
+            setLockState(isLocked);
+        }
+
+        function setLockState(locked) {
+            const btn = document.getElementById('lockBtn');
+            const inputs = document.querySelectorAll('textarea');
+            const files = document.querySelectorAll('input[type="file"]');
+            const clearBtns = document.querySelectorAll('.clear-btn');
+
+            if (locked) {
+                btn.innerHTML = "&#128274; Locked";
+                btn.classList.remove('unlocked');
+                btn.style.backgroundColor = "#d32f2f";
+                inputs.forEach(el => el.setAttribute('readonly', true));
+                files.forEach(el => el.disabled = true);
+                clearBtns.forEach(el => el.disabled = true);
+            } else {
+                btn.innerHTML = "&#128275; Unlock to Edit";
+                btn.classList.add('unlocked');
+                btn.style.backgroundColor = "#4caf50";
+                inputs.forEach(el => el.removeAttribute('readonly'));
+                files.forEach(el => el.disabled = false);
+                clearBtns.forEach(el => el.disabled = false);
+            }
+        }
+
+        // --- SAVE / LOAD SYSTEM ---
+        function saveData(inputId) {
+            const val = document.getElementById(inputId).value;
+            localStorage.setItem('hridoy_' + inputId, val);
+        }
+
+        function loadAllData() {
+            const ids = [
+                'inputNumber', 'inputName', 
+                'inputMail1', 'inputMail2', 'inputMail3', 'inputMail4', 'inputMail5', 'inputMail6'
+            ];
+
+            ids.forEach(id => {
+                const saved = localStorage.getItem('hridoy_' + id);
+                if (saved !== null) {
+                    document.getElementById(id).value = saved;
+                    // Update counter
+                    let cntId = id.replace('input', 'cnt');
+                    updateCountOnly(id, cntId);
+                }
+            });
+        }
+
+        // --- HANDLERS ---
+        function handleInput(inputId, cntId) {
+            updateCountOnly(inputId, cntId);
+            saveData(inputId); // Save on type
+        }
+
+        function updateCountOnly(inputId, cntId) {
+            const val = document.getElementById(inputId).value;
+            const lines = val.split(/\r?\n/).filter(line => line.trim() !== "").length;
+            document.getElementById(cntId).innerText = lines;
+        }
+
+        function clearList(inputId, countId) {
+            if(isLocked) return;
+            if(confirm("Are you sure you want to CLEAR this list?")) {
+                document.getElementById(inputId).value = "";
+                document.getElementById(countId).innerText = "0";
+                saveData(inputId); // Save empty state (Permanent Clear)
+            }
+        }
+
+        function showToast(text) {
+            var x = document.getElementById("toast");
+            var displayMsg = text.length > 20 ? text.substring(0, 20) + "..." : text;
+            x.innerText = "Copied: " + displayMsg;
+            x.className = "show";
+            setTimeout(function(){ x.className = x.className.replace("show", ""); }, 1000); 
+        }
+
+        // --- COPY & PERMANENT DELETE LOGIC ---
+        function copyTopLine(elementId) {
+            const textarea = document.getElementById(elementId);
+            if (!textarea) return;
+
+            let text = textarea.value;
+            let lines = text.split(/\r?\n/);
+
+            while(lines.length > 0 && lines[0].trim() === "") {
+                lines.shift();
+            }
+
+            if (lines.length > 0) {
+                const lineToCopy = lines[0].trim();
+
+                navigator.clipboard.writeText(lineToCopy).then(() => {
+                    // Remove line from UI
+                    lines.shift();
+                    textarea.value = lines.join('\n');
+                    
+                    // Update Counter
+                    let cntId = elementId.replace('input', 'cnt');
+                    updateCountOnly(elementId, cntId);
+                    
+                    // SAVE PERMANENTLY (The deleted line is gone from memory too)
+                    saveData(elementId); 
+                    
+                    showToast(lineToCopy);
+
+                }).catch(err => console.error("Copy failed", err));
+            }
+        }
+
+        // --- MAIL SLIDER ---
+        function changeMail(direction) {
+            document.getElementById('groupMail' + currentMailIndex).classList.remove('active-mail');
+            currentMailIndex += direction;
+            if (currentMailIndex > totalMails) currentMailIndex = 1;
+            if (currentMailIndex < 1) currentMailIndex = totalMails;
+            
+            document.getElementById('dynamicMailBtn').innerText = "COPY MAIL " + currentMailIndex;
+            const newGroup = document.getElementById('groupMail' + currentMailIndex);
+            newGroup.classList.add('active-mail');
+        }
+
+        function copyCurrentMailTop() {
+            copyTopLine('inputMail' + currentMailIndex);
+        }
+
+        function loadFile(fileInput, targetInputId, countId) {
+            var file = fileInput.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById(targetInputId).value = e.target.result.trim();
+                handleInput(targetInputId, countId); // Trigger Save
+            };
+            reader.readAsText(file);
+        }
+    </script>
+
+</body>
+</html>
