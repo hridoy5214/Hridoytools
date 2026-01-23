@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hridoy Tool - Permanent Save</title>
+    <title>Hridoy Tool - Fast Mode</title>
     <style>
         /* General Page Styling */
         body {
@@ -54,7 +54,7 @@
             font-size: 13px;
             font-weight: bold;
             cursor: pointer;
-            transition: 0.3s;
+            transition: 0.2s; /* Faster transition */
         }
         #lockBtn.unlocked { background-color: #4caf50; }
 
@@ -82,10 +82,16 @@
             font-weight: bold;
             cursor: pointer;
             width: 100%;
-            transition: 0.2s;
+            /* Removed slow transition for instant feel */
+            transition: background-color 0.1s; 
             box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            /* Optimization for touch response */
+            touch-action: manipulation;
         }
-        .std-btn:active { transform: scale(0.98); background-color: #388e3c; }
+        .std-btn:active { 
+            transform: scale(0.98); 
+            background-color: #388e3c; 
+        }
 
         /* Slide Button Design */
         .slide-btn-container {
@@ -106,6 +112,7 @@
             font-size: 20px;
             cursor: pointer;
             border-right: 1px solid #388e3c;
+            touch-action: manipulation;
         }
         .arrow-area:last-child { border-right: none; border-left: 1px solid #388e3c; }
         .arrow-area:active { background-color: #1b5e20; }
@@ -120,6 +127,7 @@
             cursor: pointer;
             padding: 14px 0;
             text-transform: uppercase;
+            touch-action: manipulation;
         }
         .copy-area:active { background-color: #388e3c; }
 
@@ -135,7 +143,6 @@
             flex-direction: column;
             padding: 5px;
             border-radius: 8px;
-            transition: 0.3s;
         }
 
         .active-mail {
@@ -183,9 +190,8 @@
             font-size: 12px;
             font-weight: bold;
             cursor: pointer;
-            transition: 0.2s;
         }
-        .clear-btn:hover { background-color: #ef9a9a; color: white; }
+        .clear-btn:active { background-color: #ef9a9a; color: white; }
         .clear-btn:disabled { background-color: #eee; color: #aaa; cursor: not-allowed; }
 
         textarea {
@@ -211,6 +217,7 @@
             color: #2e7d32;
         }
 
+        /* --- INSTANT TOAST --- */
         #toast {
             visibility: hidden;
             min-width: 200px;
@@ -220,16 +227,24 @@
             border-radius: 50px;
             padding: 12px 20px;
             position: fixed;
-            z-index: 1000;
+            z-index: 2000;
             left: 50%;
             bottom: 30px;
             transform: translateX(-50%);
             font-size: 14px;
+            font-weight: bold;
             box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            
+            /* No animation for entry (Instant) */
             opacity: 0;
-            transition: opacity 0.3s, bottom 0.3s;
+            transition: opacity 0.5s ease-out; /* Only fade out slowly */
         }
-        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+        #toast.show { 
+            visibility: visible; 
+            opacity: 1; 
+            bottom: 60px;
+            transition: none; /* Instant Appear */
+        }
 
         .footer {
             text-align: center;
@@ -368,7 +383,7 @@
         </div>
 
         <div class="footer">
-            Data is permanently saved. Copied lines are removed forever.
+            Fast Mode: Instant Copy & Permanent Delete
         </div>
     </div>
 
@@ -378,10 +393,11 @@
         let currentMailIndex = 1;
         const totalMails = 6;
         let isLocked = true;
+        let toastTimeout;
 
         // Initialize App
         function initApp() {
-            loadAllData(); // Load data from memory
+            loadAllData();
             setLockState(true);
         }
 
@@ -413,7 +429,7 @@
             }
         }
 
-        // --- SAVE / LOAD SYSTEM ---
+        // --- SAVE / LOAD ---
         function saveData(inputId) {
             const val = document.getElementById(inputId).value;
             localStorage.setItem('hridoy_' + inputId, val);
@@ -429,7 +445,6 @@
                 const saved = localStorage.getItem('hridoy_' + id);
                 if (saved !== null) {
                     document.getElementById(id).value = saved;
-                    // Update counter
                     let cntId = id.replace('input', 'cnt');
                     updateCountOnly(id, cntId);
                 }
@@ -439,12 +454,13 @@
         // --- HANDLERS ---
         function handleInput(inputId, cntId) {
             updateCountOnly(inputId, cntId);
-            saveData(inputId); // Save on type
+            saveData(inputId); // Save user input
         }
 
         function updateCountOnly(inputId, cntId) {
             const val = document.getElementById(inputId).value;
-            const lines = val.split(/\r?\n/).filter(line => line.trim() !== "").length;
+            // Faster count check
+            const lines = val ? val.split(/\n/).filter(line => line.trim() !== "").length : 0;
             document.getElementById(cntId).innerText = lines;
         }
 
@@ -453,49 +469,75 @@
             if(confirm("Are you sure you want to CLEAR this list?")) {
                 document.getElementById(inputId).value = "";
                 document.getElementById(countId).innerText = "0";
-                saveData(inputId); // Save empty state (Permanent Clear)
+                saveData(inputId); // Save empty state
             }
         }
 
+        // --- FAST TOAST ---
         function showToast(text) {
             var x = document.getElementById("toast");
             var displayMsg = text.length > 20 ? text.substring(0, 20) + "..." : text;
             x.innerText = "Copied: " + displayMsg;
+            
+            // Clear previous timeout if tapping fast
+            if(toastTimeout) clearTimeout(toastTimeout);
+
+            // Force reflow to allow immediate re-show
+            x.className = "";
+            void x.offsetWidth; 
+
             x.className = "show";
-            setTimeout(function(){ x.className = x.className.replace("show", ""); }, 1000); 
+            
+            // Hide after 0.8s
+            toastTimeout = setTimeout(function(){ x.className = ""; }, 800); 
         }
 
-        // --- COPY & PERMANENT DELETE LOGIC ---
+        // --- OPTIMIZED FAST COPY LOGIC ---
         function copyTopLine(elementId) {
             const textarea = document.getElementById(elementId);
-            if (!textarea) return;
+            if (!textarea || !textarea.value.trim()) return;
 
-            let text = textarea.value;
-            let lines = text.split(/\r?\n/);
+            // Faster string processing than split/join for single line
+            const fullText = textarea.value;
+            const endOfLineIdx = fullText.indexOf('\n');
+            
+            let lineToCopy = "";
+            let remainingText = "";
 
-            while(lines.length > 0 && lines[0].trim() === "") {
-                lines.shift();
+            if (endOfLineIdx === -1) {
+                // Only one line exists
+                lineToCopy = fullText.trim();
+                remainingText = "";
+            } else {
+                lineToCopy = fullText.substring(0, endOfLineIdx).trim();
+                remainingText = fullText.substring(endOfLineIdx + 1);
+            }
+            
+            // Skip empty lines (recursive check)
+            if (!lineToCopy) {
+                textarea.value = remainingText;
+                copyTopLine(elementId); // Recursive call for next line
+                return;
             }
 
-            if (lines.length > 0) {
-                const lineToCopy = lines[0].trim();
+            // Copy Action
+            navigator.clipboard.writeText(lineToCopy).then(() => {
+                // 1. Instant UI Update
+                textarea.value = remainingText;
+                
+                // 2. Instant Count Update
+                let cntId = elementId.replace('input', 'cnt');
+                updateCountOnly(elementId, cntId);
+                
+                // 3. Permanent Save (Async)
+                saveData(elementId);
+                
+                // 4. Instant Toast
+                showToast(lineToCopy);
 
-                navigator.clipboard.writeText(lineToCopy).then(() => {
-                    // Remove line from UI
-                    lines.shift();
-                    textarea.value = lines.join('\n');
-                    
-                    // Update Counter
-                    let cntId = elementId.replace('input', 'cnt');
-                    updateCountOnly(elementId, cntId);
-                    
-                    // SAVE PERMANENTLY (The deleted line is gone from memory too)
-                    saveData(elementId); 
-                    
-                    showToast(lineToCopy);
-
-                }).catch(err => console.error("Copy failed", err));
-            }
+            }).catch(err => {
+                console.error("Copy failed", err);
+            });
         }
 
         // --- MAIL SLIDER ---
@@ -520,7 +562,7 @@
             var reader = new FileReader();
             reader.onload = function(e) {
                 document.getElementById(targetInputId).value = e.target.result.trim();
-                handleInput(targetInputId, countId); // Trigger Save
+                handleInput(targetInputId, countId);
             };
             reader.readAsText(file);
         }
